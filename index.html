@@ -1,27 +1,42 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <title>Nuestros Recuerdos</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nuestra galaxia</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-
-<h1 class="titulo">Nuestro universo</h1>
-
-<div id="mapa"></div>
-
-<!-- Modal -->
-<div id="modal" class="modal hidden">
-  <div class="contenido">
-    <span id="cerrar">&times;</span>
-    <h2 id="tituloRecuerdo"></h2>
-    <p id="textoRecuerdo"></p>
-    <img id="imagenRecuerdo" src="" alt="">
-    <audio id="audioRecuerdo" controls></audio>
-  </div>
-</div>
-
-<script src="script.js"></script>
+  <main class="shell">
+    <header><span class="brandmark" aria-hidden="true">✦</span></header>
+    <section class="galaxy" aria-label="Mapa de recuerdos">
+      <div class="sky" id="sky" aria-hidden="true"></div>
+      <div class="mapintro">
+        <h1>Nuestra galaxia.</h1>
+        <p>Hay estrellas que guardan lo que fuimos, otras que iluminan lo que somos<br> y algunas que todavía esperan existir.</p>
+      </div>
+      <div class="starfield" id="points"></div>
+      <div class="legend" aria-label="Simbología">
+        <span><b>✦</b> Recuerdo</span>
+        <span><b class="purple">◈</b> Nueva estrella</span>
+        <span><b>♡</b> Favorita</span>
+      </div>
+    </section>
+  </main>
+  <dialog id="detail" aria-labelledby="memoryTitle">
+    <div class="dialoghead"><span class="eyebrow">Una estrella de nuestra galaxia</span><button type="button" id="closeDetail" aria-label="Cerrar recuerdo">✕</button></div>
+    <div class="dialogbody">
+      <h2 id="memoryTitle"></h2>
+      <div id="media" class="media" hidden><button type="button" id="zoom" aria-label="Ampliar fotografía"><img id="photo" alt="Fotografía del recuerdo"></button><p id="missing" class="missing" hidden>Fotografía no disponible.</p></div>
+      <div id="gallery" class="media-controls" hidden><button type="button" id="prev" aria-label="Fotografía anterior">←</button><span id="photoCount"></span><button type="button" id="next" aria-label="Fotografía siguiente">→</button></div>
+      <p id="memoryText" class="memorytext"></p>
+      <audio id="audio" controls preload="none" hidden></audio>
+    </div>
+  </dialog>
+  <dialog id="lightbox" class="lightbox" aria-label="Fotografía ampliada">
+    <div class="dialoghead"><span>Fotografía</span><button type="button" id="closeZoom" aria-label="Cerrar fotografía">✕</button></div>
+    <img id="largePhoto" alt="Fotografía ampliada">
+  </dialog>
 </body>
 </html>
