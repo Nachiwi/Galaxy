@@ -1,3 +1,7 @@
+// NUESTRA GALAXIA — Edita solamente el arreglo recuerdos para actualizar el sitio.
+// Propiedades opcionales: nueva: true, especial: true, favorita: true, color: "#b388ff".
+// Para varias fotos: imagenes: ["assets/foto1.jpg", "assets/foto2.jpg"]
+// Las coordenadas x, y van de 0 a 100. Las propiedades omitidas son opcionales.
 
 const recuerdos = [
   {
@@ -194,62 +198,81 @@ const recuerdos = [
   },
 ];
 
-// Referencias
-const mapa = document.getElementById("mapa");
-const modal = document.getElementById("modal");
-const titulo = document.getElementById("tituloRecuerdo");
-const texto = document.getElementById("textoRecuerdo");
-const imagen = document.getElementById("imagenRecuerdo");
-const audio = document.getElementById("audioRecuerdo");
-const cerrar = document.getElementById("cerrar");
+// A partir de aquí, lógica de la interfaz. No es necesario editarla para añadir recuerdos.
+const $ = id => document.getElementById(id);
+const points = $('points');
+const detail = $('detail');
+const lightbox = $('lightbox');
+let fotos = [], fotoActual = 0;
 
-// Crear estrellas
-recuerdos.forEach(recuerdo => {
-  const estrella = document.createElement("div");
-  estrella.classList.add("estrella");
-
-  if (recuerdo.nueva) {
-    estrella.classList.add("estrella-nueva");
+// Fondo de estrellas decorativas, estable entre visitas.
+function crearCielo() {
+  let semilla = 1729;
+  const azar = () => { semilla = semilla * 16807 % 2147483647; return semilla / 2147483647; };
+  for (let i = 0; i < 190; i++) {
+    const punto = document.createElement('span');
+    punto.className = 'dust';
+    const tam = azar() * 1.8 + .4;
+    Object.assign(punto.style, {left: azar()*100+'%', top: azar()*100+'%', width: tam+'px', height: tam+'px', opacity: azar()*.55+.1});
+    $('sky').append(punto);
   }
+}
 
-  if (recuerdo.especial) {
-    estrella.classList.add("estrella-especial");
-  }
-
-  estrella.style.left = recuerdo.x + "%";
-  estrella.style.top = recuerdo.y + "%";
-
-  estrella.addEventListener("click", () => {
-    titulo.textContent = recuerdo.titulo;
-    texto.textContent = recuerdo.texto;
-
-    if (recuerdo.imagen) {
-      imagen.src = recuerdo.imagen;
-      imagen.style.display = "block";
-    } else {
-      imagen.style.display = "none";
+// Mantiene las coordenadas originales y evita superposiciones en pantallas pequeñas.
+function posiciones() {
+  const w = points.clientWidth || 600, h = points.clientHeight || 480;
+  const gap = w < 650 ? 35 : 44, margen = gap / 2;
+  const usados = [];
+  return recuerdos.map(r => {
+    const ox = Math.max(margen, Math.min(w-margen, r.x*w/100));
+    const oy = Math.max(margen, Math.min(h-margen, r.y*h/100));
+    let mejor;
+    for (let radio = 0; radio <= Math.max(w,h) && !mejor; radio += gap/3) {
+      for (let a=0; a<24; a++) {
+        const x=ox+radio*Math.cos(a*Math.PI/12), y=oy+radio*Math.sin(a*Math.PI/12);
+        if (x<margen || x>w-margen || y<margen || y>h-margen) continue;
+        if (usados.every(p => Math.hypot(p.x-x,p.y-y)>=gap)) { mejor={x,y}; break; }
+      }
     }
-
-    if (recuerdo.audio) {
-      audio.src = recuerdo.audio;
-      audio.style.display = "block";
-    } else {
-      audio.style.display = "none";
-    }
-
-    modal.classList.remove("hidden");
+    mejor ||= {x:ox,y:oy}; usados.push(mejor); return {x:mejor.x/w*100,y:mejor.y/h*100};
   });
-
-  mapa.appendChild(estrella);
-});
-
-// Cerrar modal
-cerrar.addEventListener("click", () => {
-  modal.classList.add("hidden");
-});
-
-modal.addEventListener("click", (e) => {
-  if (e.target === modal) {
-    modal.classList.add("hidden");
-  }
-});
+}
+function dibujarEstrellas() {
+  const ubicaciones = posiciones();
+  points.replaceChildren();
+  recuerdos.forEach((r,i) => {
+    const b = document.createElement('button');
+    b.type='button'; b.className='star'+(r.nueva?' new':'')+(r.especial?' special':'');
+    b.style.left=ubicaciones[i].x+'%'; b.style.top=ubicaciones[i].y+'%';
+    b.style.setProperty('--star',r.color || (r.especial?'#e1b8ff':r.nueva?'#b388ff':'#f5efff'));
+    b.setAttribute('aria-label',r.titulo+(r.favorita?' — Favorita':'')+(r.nueva?' — Nueva estrella':''));
+    const icono = document.createElement('span'); icono.className='spark'; icono.setAttribute('aria-hidden','true');
+    icono.textContent=r.favorita?'♡':r.nueva?'◈':'✦';
+    b.append(icono); b.addEventListener('click',()=>abrirRecuerdo(r)); points.append(b);
+  });
+}
+function mostrarFoto() {
+  $('media').hidden=!fotos.length; $('gallery').hidden=fotos.length<2;
+  $('missing').hidden=true; $('zoom').hidden=false;
+  if (!fotos.length) { $('photo').removeAttribute('src'); return; }
+  $('photo').src=fotos[fotoActual]; $('photoCount').textContent=`${fotoActual+1} / ${fotos.length}`;
+}
+$('photo').addEventListener('error',()=>{if(fotos.length){$('zoom').hidden=true;$('missing').hidden=false;}});
+$('photo').addEventListener('load',()=>{$('zoom').hidden=false;$('missing').hidden=true;});
+function abrirRecuerdo(r) {
+  $('memoryTitle').textContent=r.titulo;
+  $('memoryText').textContent=r.texto;
+  fotos=[...new Set([r.imagen,...(Array.isArray(r.imagenes)?r.imagenes:[])].filter(Boolean))]; fotoActual=0; mostrarFoto();
+  const audio=$('audio'); audio.pause(); audio.removeAttribute('src'); audio.hidden=!r.audio;
+  if(r.audio) audio.src=r.audio; else audio.load();
+  detail.showModal(); detail.scrollTop=0;
+}
+$('prev').onclick=()=>{fotoActual=(fotoActual+fotos.length-1)%fotos.length;mostrarFoto();};
+$('next').onclick=()=>{fotoActual=(fotoActual+1)%fotos.length;mostrarFoto();};
+$('zoom').onclick=()=>{if(fotos.length){$('largePhoto').src=fotos[fotoActual];lightbox.showModal();}};
+$('closeDetail').onclick=()=>detail.close(); $('closeZoom').onclick=()=>lightbox.close();
+for (const dialog of [detail,lightbox]) dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
+detail.addEventListener('close',()=>{$('audio').pause();});
+lightbox.addEventListener('close',()=>$('largePhoto').removeAttribute('src'));
+crearCielo(); dibujarEstrellas();
+let resizeTimer; window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(dibujarEstrellas,100);});
